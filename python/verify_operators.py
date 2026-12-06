@@ -23,6 +23,9 @@ def run_verification():
     # 1. Check C Kernel
     c_avail = is_c_kernel_available()
     print(f"[*] C SIMD Acceleration Kernel Available: {c_avail}")
+    if not c_avail:
+        print("Native SIMD library unavailable; run make build before verification.", file=sys.stderr)
+        return 1
 
     # 2. Test GEMM
     A = [[1.0, 2.0], [3.0, 4.0]]
