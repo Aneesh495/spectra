@@ -53,11 +53,14 @@ def c_gemm(A: List[List[float]], B: List[List[float]], alpha: float = 1.0, beta:
     Performs matrix multiplication C = alpha * A * B + beta * C.
     Falls back to pure Python if native library is not available.
     """
-    M = len(A)
-    K = len(A[0])
-    K2 = len(B)
-    N = len(B[0])
-    assert K == K2, f"Dimension mismatch: A is {M}x{K}, B is {K2}x{N}"
+    if not A or not B or not A[0] or not B[0]:
+        raise ValueError("GEMM requires nonempty matrices")
+    M, K = len(A), len(A[0])
+    K2, N = len(B), len(B[0])
+    if any(len(row) != K for row in A) or any(len(row) != N for row in B):
+        raise ValueError("GEMM requires rectangular matrices")
+    if K != K2:
+        raise ValueError(f"Dimension mismatch: A is {M}x{K}, B is {K2}x{N}")
 
     if _lib is not None:
         # Convert to column-major 1D flat buffers
