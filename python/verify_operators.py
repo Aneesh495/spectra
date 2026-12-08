@@ -37,6 +37,16 @@ def run_verification():
     print(f"[*] GEMM Max Absolute Error: {err_gemm:.2e}")
     assert err_gemm < 1e-12, "GEMM verification failed"
 
+    for invalid_a, invalid_b in [
+        ([], [[1.0]]), ([[1.0]], []), ([[1.0], [2.0, 3.0]], [[4.0]]),
+        ([[1.0, 2.0]], [[3.0]]),
+    ]:
+        try:
+            c_gemm(invalid_a, invalid_b)
+        except ValueError:
+            continue
+        raise RuntimeError("GEMM accepted invalid input dimensions")
+
     # 3. Test Clenshaw Chebyshev Recurrence
     # T_0(x) = 1, T_1(x) = x, T_2(x) = 2x^2 - 1
     # p(x) = 1.0 + 2.0*x + 3.0*(2x^2 - 1) = 6x^2 + 2x - 2
