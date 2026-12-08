@@ -27,7 +27,7 @@ build/libspectra_kernel.$(SHLIB_EXT): src/c_kernel/spectra_kernel.c src/c_kernel
 	$(CC) $(CFLAGS) $(SHLIB_FLAGS) -o $@ src/c_kernel/spectra_kernel.c
 	@echo "[+] Compiled native SIMD kernel: $@"
 
-build/benchmark_simd: cpp/benchmark_simd.cpp src/c_kernel/spectra_kernel.c
+build/benchmark_simd: cpp/benchmark_simd.cpp src/c_kernel/spectra_kernel.c src/c_kernel/spectra_kernel.h
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -I src/c_kernel -o $@ cpp/benchmark_simd.cpp src/c_kernel/spectra_kernel.c
 	@echo "[+] Compiled C++20 SIMD benchmark: $@"
