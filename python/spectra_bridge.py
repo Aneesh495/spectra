@@ -108,6 +108,8 @@ def chebyshev_clenshaw(coeffs: List[float], x_points: List[float]) -> List[float
         _lib.spectra_chebyshev_eval(n_points, deg, c_x, c_coeffs, c_out)
         return list(c_out)
     else:
+        if not coeffs:
+            return [0.0] * n_points
         results = []
         for x in x_points:
             two_x = 2.0 * x
