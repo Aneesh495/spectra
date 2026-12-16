@@ -7,6 +7,7 @@ and Python reference models.
 
 import sys
 import math
+from unittest.mock import patch
 from spectra_bridge import (
     is_c_kernel_available,
     c_gemm,
@@ -57,6 +58,16 @@ def run_verification():
     err_cheb = max(abs(actual_p[i] - expected_p[i]) for i in range(len(xs)))
     print(f"[*] Chebyshev Clenshaw Max Error: {err_cheb:.2e}")
     assert err_cheb < 1e-12, "Chebyshev verification failed"
+
+    # The empty series is zero on both dispatch paths, just like the C kernel.
+    for coeffs, points, expected in [
+        ([], [-1.0, 0.0, 1.0], [0.0, 0.0, 0.0]),
+        ([], [], []),
+        ([2.0], [-0.2, 0.4], [2.0, 2.0]),
+    ]:
+        assert chebyshev_clenshaw(coeffs, points) == expected
+        with patch("spectra_bridge._lib", None):
+            assert chebyshev_clenshaw(coeffs, points) == expected
 
     # 4. Test FNO 1D Spectral Convolution
     N_s = 16
