@@ -36,7 +36,8 @@ def run_verification():
     expected_C = [[19.0, 22.0], [43.0, 50.0]]
     err_gemm = max(abs(C[i][j] - expected_C[i][j]) for i in range(2) for j in range(2))
     print(f"[*] GEMM Max Absolute Error: {err_gemm:.2e}")
-    assert err_gemm < 1e-12, "GEMM verification failed"
+    if not err_gemm < 1e-12:
+        raise RuntimeError("GEMM verification failed")
 
     for invalid_a, invalid_b in [
         ([], [[1.0]]), ([[1.0]], []), ([[1.0], [2.0, 3.0]], [[4.0]]),
@@ -57,7 +58,8 @@ def run_verification():
     actual_p = chebyshev_clenshaw(coeffs, xs)
     err_cheb = max(abs(actual_p[i] - expected_p[i]) for i in range(len(xs)))
     print(f"[*] Chebyshev Clenshaw Max Error: {err_cheb:.2e}")
-    assert err_cheb < 1e-12, "Chebyshev verification failed"
+    if not err_cheb < 1e-12:
+        raise RuntimeError("Chebyshev verification failed")
 
     # The empty series is zero on both dispatch paths, just like the C kernel.
     for coeffs, points, expected in [
@@ -65,9 +67,11 @@ def run_verification():
         ([], [], []),
         ([2.0], [-0.2, 0.4], [2.0, 2.0]),
     ]:
-        assert chebyshev_clenshaw(coeffs, points) == expected
+        if chebyshev_clenshaw(coeffs, points) != expected:
+            raise RuntimeError("Chebyshev edge-case verification failed")
         with patch("spectra_bridge._lib", None):
-            assert chebyshev_clenshaw(coeffs, points) == expected
+            if chebyshev_clenshaw(coeffs, points) != expected:
+                raise RuntimeError("Chebyshev fallback verification failed")
 
     # 4. Test FNO 1D Spectral Convolution
     N_s = 16
@@ -79,7 +83,8 @@ def run_verification():
     w_i = [[[0.0 for _ in range(modes)] for _ in range(in_c)] for _ in range(out_c)]
 
     y_out = reference_fno_spectral_conv1d(x_spatial, w_r, w_i)
-    assert len(y_out) == N_s and len(y_out[0]) == out_c
+    if len(y_out) != N_s or any(len(row) != out_c for row in y_out):
+        raise RuntimeError("Reference FNO output shape verification failed")
     print(f"[*] Reference FNO-1D Spectral Output shape: ({len(y_out)}, {len(y_out[0])})")
 
     print("[+] All Python bridge and cross-language verification checks PASSED.")
