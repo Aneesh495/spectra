@@ -4,6 +4,8 @@ import subprocess
 import sys
 import unittest
 
+from spectra_bridge import reference_fno_spectral_conv1d
+
 
 class OperatorVerifier(unittest.TestCase):
     def test_optimized_interpreter_rejects_an_incorrect_gemm_result(self):
@@ -39,6 +41,30 @@ class OperatorVerifier(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Reference FNO values verification failed", result.stderr)
         self.assertNotIn("checks PASSED", result.stdout)
+
+
+class ReferenceInputContract(unittest.TestCase):
+    def test_rejects_ragged_samples_and_incompatible_weight_shapes(self):
+        samples = [[1.0], [2.0], [3.0], [4.0]]
+        weights = [[[1.0, 0.0]]]
+        bad_cases = [
+            ([], weights, weights),
+            ([[1.0], [2.0, 3.0]], weights, weights),
+            (samples, [[[1.0], [2.0]]], weights),
+            (samples, weights, [[[1.0, 0.0, 0.0]]]),
+            (samples, [], []),
+        ]
+        for x, real, imag in bad_cases:
+            with self.subTest(x=x, real=real, imag=imag):
+                with self.assertRaisesRegex(ValueError, "spatial input|weights"):
+                    reference_fno_spectral_conv1d(x, real, imag)
+
+    def test_zero_modes_and_single_dc_mode(self):
+        samples = [[2.0], [2.0], [2.0], [2.0]]
+        self.assertEqual(reference_fno_spectral_conv1d(samples, [[[]]], [[[]]]),
+                         [[0.0]] * 4)
+        for row in reference_fno_spectral_conv1d(samples, [[[0.5]]], [[[0.0]]]):
+            self.assertAlmostEqual(row[0], 1.0)
 
 
 if __name__ == "__main__":
