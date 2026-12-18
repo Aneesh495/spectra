@@ -155,10 +155,22 @@ def reference_fno_spectral_conv1d(
     weights: (out_channels, in_channels, modes)
     Returns: (N_spatial, out_channels)
     """
+    if not x_spatial or not x_spatial[0]:
+        raise ValueError("spatial input requires at least one sample and channel")
     N_spatial = len(x_spatial)
     in_c = len(x_spatial[0])
+    if any(len(sample) != in_c for sample in x_spatial):
+        raise ValueError("spatial input must have consistent channel counts")
     out_c = len(weights_real)
+    if not out_c or len(weights_imag) != out_c:
+        raise ValueError("weights require matching nonempty output channels")
+    for weights in (weights_real, weights_imag):
+        if any(len(output) != in_c for output in weights):
+            raise ValueError("weights must match the spatial input channel count")
     modes = len(weights_real[0][0])
+    for weights in (weights_real, weights_imag):
+        if any(len(channel) != modes for output in weights for channel in output):
+            raise ValueError("real and imaginary weights must share a mode count")
 
     # 1. FFT along spatial dimension for each input channel
     X_fft = []
