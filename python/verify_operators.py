@@ -85,6 +85,12 @@ def run_verification():
     y_out = reference_fno_spectral_conv1d(x_spatial, w_r, w_i)
     if len(y_out) != N_s or any(len(row) != out_c for row in y_out):
         raise RuntimeError("Reference FNO output shape verification failed")
+    # This reference retains only the positive mode; taking the real part
+    # contributes half of the real sinusoid, after applying the 0.5 weights.
+    for i, row in enumerate(y_out):
+        expected = 0.25 * sum(x_spatial[i])
+        if not all(math.isclose(value, expected, rel_tol=1e-12, abs_tol=1e-12) for value in row):
+            raise RuntimeError("Reference FNO values verification failed")
     print(f"[*] Reference FNO-1D Spectral Output shape: ({len(y_out)}, {len(y_out[0])})")
 
     print("[+] All Python bridge and cross-language verification checks PASSED.")
