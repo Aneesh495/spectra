@@ -25,5 +25,21 @@ class OperatorVerifier(unittest.TestCase):
         self.assertNotIn("checks PASSED", result.stdout)
 
 
+    def test_optimized_verifier_rejects_correct_shape_wrong_fourier_values(self):
+        python_dir = Path(__file__).resolve().parent
+        code = (
+            "import verify_operators as v; "
+            "v.is_c_kernel_available = lambda: True; "
+            "v.reference_fno_spectral_conv1d = lambda x, wr, wi: "
+            "[[0.0] * len(wr) for _ in x]; "
+            "raise SystemExit(v.run_verification())"
+        )
+        result = subprocess.run([sys.executable, "-O", "-c", code], cwd=python_dir,
+                                capture_output=True, text=True, timeout=20)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Reference FNO values verification failed", result.stderr)
+        self.assertNotIn("checks PASSED", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
