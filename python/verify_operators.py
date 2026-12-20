@@ -16,6 +16,12 @@ from spectra_bridge import (
 )
 
 
+def max_absolute_error(pairs):
+    # max() can ignore a NaN that follows a finite number.
+    errors = (abs(actual - expected) for actual, expected in pairs)
+    return max(error if math.isfinite(error) else math.inf for error in errors)
+
+
 def run_verification():
     print("==================================================")
     print("Spectra Python Bridge Verification Harness")
@@ -34,7 +40,7 @@ def run_verification():
     C = c_gemm(A, B)
     # Expected: [[19, 22], [43, 50]]
     expected_C = [[19.0, 22.0], [43.0, 50.0]]
-    err_gemm = max(abs(C[i][j] - expected_C[i][j]) for i in range(2) for j in range(2))
+    err_gemm = max_absolute_error((C[i][j], expected_C[i][j]) for i in range(2) for j in range(2))
     print(f"[*] GEMM Max Absolute Error: {err_gemm:.2e}")
     if not err_gemm < 1e-12:
         raise RuntimeError("GEMM verification failed")
@@ -56,7 +62,7 @@ def run_verification():
     xs = [-1.0, -0.5, 0.0, 0.5, 1.0]
     expected_p = [6.0 * x**2 + 2.0 * x - 2.0 for x in xs]
     actual_p = chebyshev_clenshaw(coeffs, xs)
-    err_cheb = max(abs(actual_p[i] - expected_p[i]) for i in range(len(xs)))
+    err_cheb = max_absolute_error(zip(actual_p, expected_p, strict=True))
     print(f"[*] Chebyshev Clenshaw Max Error: {err_cheb:.2e}")
     if not err_cheb < 1e-12:
         raise RuntimeError("Chebyshev verification failed")
