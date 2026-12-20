@@ -27,6 +27,26 @@ class OperatorVerifier(unittest.TestCase):
         self.assertNotIn("checks PASSED", result.stdout)
 
 
+    def test_nonleading_nan_cannot_hide_in_maximum_error(self):
+        python_dir = Path(__file__).resolve().parent
+        for name, broken, error in [
+            ("GEMM", "v.c_gemm = lambda a,b: [[19.,float('nan')],[43.,50.]] if a == [[1.,2.],[3.,4.]] else valid(a,b); ",
+             "GEMM verification failed"),
+            ("Chebyshev", "v.chebyshev_clenshaw = lambda c,x: [2.,float('nan'),-2.,0.5,6.] if len(c) == 3 else original(c,x); ",
+             "Chebyshev verification failed"),
+        ]:
+            with self.subTest(name=name):
+                code = ("import verify_operators as v; v.is_c_kernel_available = lambda: True; "
+                        "valid = lambda a,b: (_ for _ in ()).throw(ValueError()); "
+                        "original = v.chebyshev_clenshaw; "
+                        "v.c_gemm = lambda a,b: [[19.,22.],[43.,50.]] if a == [[1.,2.],[3.,4.]] else valid(a,b); "
+                        + broken + "raise SystemExit(v.run_verification())")
+                result = subprocess.run([sys.executable, "-O", "-c", code], cwd=python_dir,
+                                        capture_output=True, text=True, timeout=20)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(error, result.stderr)
+                self.assertNotIn("checks PASSED", result.stdout)
+
     def test_optimized_verifier_rejects_correct_shape_wrong_fourier_values(self):
         python_dir = Path(__file__).resolve().parent
         code = (
