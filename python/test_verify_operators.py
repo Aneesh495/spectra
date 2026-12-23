@@ -27,6 +27,23 @@ class OperatorVerifier(unittest.TestCase):
         self.assertNotIn("checks PASSED", result.stdout)
 
 
+    def test_verifier_rejects_extra_gemm_rows_or_columns(self):
+        python_dir = Path(__file__).resolve().parent
+        for oversized in ([[19., 22.], [43., 50.], [0., 0.]],
+                          [[19., 22., 0.], [43., 50., 0.]]):
+            with self.subTest(oversized=oversized):
+                code = (
+                    "import verify_operators as v; v.is_c_kernel_available = lambda: True; "
+                    "original = v.c_gemm; v.c_gemm = lambda a,b: "
+                    + repr(oversized) + " if a == [[1.,2.],[3.,4.]] else original(a,b); "
+                    "raise SystemExit(v.run_verification())"
+                )
+                result = subprocess.run([sys.executable, "-O", "-c", code], cwd=python_dir,
+                                        capture_output=True, text=True, timeout=20)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("GEMM verification failed", result.stderr)
+                self.assertNotIn("checks PASSED", result.stdout)
+
     def test_nonleading_nan_cannot_hide_in_maximum_error(self):
         python_dir = Path(__file__).resolve().parent
         for name, broken, error in [
