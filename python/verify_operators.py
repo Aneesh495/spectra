@@ -40,6 +40,8 @@ def run_verification():
     C = c_gemm(A, B)
     # Expected: [[19, 22], [43, 50]]
     expected_C = [[19.0, 22.0], [43.0, 50.0]]
+    if len(C) != len(expected_C) or any(len(row) != len(expected_C[0]) for row in C):
+        raise RuntimeError("GEMM verification failed: unexpected matrix dimensions")
     err_gemm = max_absolute_error((C[i][j], expected_C[i][j]) for i in range(2) for j in range(2))
     print(f"[*] GEMM Max Absolute Error: {err_gemm:.2e}")
     if not err_gemm < 1e-12:
