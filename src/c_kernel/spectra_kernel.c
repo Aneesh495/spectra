@@ -161,23 +161,30 @@ void spectra_symplectic_step(
 void spectra_sheaf_diffuse(
     int64_t n,
     double tau,
-    const int64_t *colptr, // 1-based indices from Julia CSC
-    const int64_t *rowval, // 1-based indices from Julia CSC
+    const int64_t *colptr, // 0-based C or 1-based Julia CSC
+    const int64_t *rowval, // same index convention as colptr
     const double *nzval,
     const double *x_in,
     double *x_out
 ) {
-    /* First copy x_in to x_out */
+    if (n <= 0) {
+        return;
+    }
+    /* In a valid CSC matrix the first pointer identifies the index convention.
+     * Convert both row indices and column offsets using that one base. */
+    const int64_t base = colptr[0];
+
+    /* First copy x_in to x_out (the buffers must not overlap). */
     memcpy(x_out, x_in, sizeof(double) * n);
 
     /* Compute y = L * x_in and subtract tau * y */
     for (int64_t col = 0; col < n; ++col) {
-        int64_t start = colptr[col] - 1;     // convert 1-based to 0-based
-        int64_t end   = colptr[col + 1] - 1; // convert 1-based to 0-based
+        int64_t start = colptr[col] - base;
+        int64_t end   = colptr[col + 1] - base;
         double x_val = x_in[col];
 
         for (int64_t idx = start; idx < end; ++idx) {
-            int64_t row = rowval[idx] - 1;   // convert 1-based to 0-based
+            int64_t row = rowval[idx] - base;
             double val = nzval[idx];
             x_out[row] -= tau * val * x_val;
         }
