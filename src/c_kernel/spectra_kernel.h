@@ -77,7 +77,9 @@ void spectra_symplectic_step(
 /*
  * Sparse sheaf diffusion step:
  * x_{t+1} = x_t - tau * L * x_t
- * L is given in Compressed Sparse Column (CSC) format.
+ * L is given in valid square Compressed Sparse Column (CSC) format.
+ * colptr[0] must be 0 or 1 and rowval must use the same base. The input
+ * and output vectors must be disjoint. Empty dimension performs no work.
  */
 void spectra_sheaf_diffuse(
     int64_t n,

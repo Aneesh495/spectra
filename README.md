@@ -275,3 +275,32 @@ spectra/
 ## License
 
 Spectra is released under the MIT Open Source License. See [LICENSE](LICENSE) for details.
+
+### Native CSC diffusion audit
+
+The native diffusion contract accepts both zero-based CSC (common in C/Python)
+and one-based CSC (Julia). Column pointers and row indices must use the same
+base, and input/output vectors must be disjoint. The zero-dimensional call
+performs no work.
+
+```sh
+make build
+python3 python/verify_diffusion.py
+```
+
+The audit generates 96 deterministic undirected weighted graphs across eight
+sizes, including isolated vertices and empty columns. For each index convention
+it computes the diffusion step for an integer-valued state and a constant
+state, checks against a separate edge-flux oracle, verifies conservation of the
+sum and constancy for these Laplacians, and checks the input and output guard
+cells. The chosen integer weights and dyadic step make the reference exact in
+binary floating point. All 384 native calls must pass, and the command returns
+nonzero on any disagreement. A separate normal bridge test also checks an
+unpadded nonsymmetric case.
+
+On the original kernel, 65/96 zero-based graphs disagreed with the oracle
+(64 failed mass conservation, 65 failed the constant-state check, and 55
+modified a guard). All one-based cases passed. With unified base conversion,
+both sets have zero discrepancies. This is bounded evidence for index
+translation, not a proof of stability for arbitrary dynamics or malformed CSC
+arrays.

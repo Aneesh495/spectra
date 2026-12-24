@@ -104,5 +104,34 @@ class ReferenceInputContract(unittest.TestCase):
             self.assertAlmostEqual(row[0], 1.0)
 
 
+class NativeDiffusionAudit(unittest.TestCase):
+    def test_identical_zero_and_one_based_native_graph_laplacians(self):
+        from verify_diffusion import audit, load_kernel, passed
+        report = audit(load_kernel())
+        self.assertEqual(report["indexBases"]["0"]["graphs"], 96)
+        self.assertEqual(report["indexBases"]["1"]["graphs"], 96)
+        self.assertGreater(report["indexBases"]["0"]["nonempty"], 50)
+        self.assertTrue(passed(report), report)
+
+    def test_independent_oracle_for_two_node_flux(self):
+        from verify_diffusion import edge_oracle
+        self.assertEqual(edge_oracle([1, 5], [(0, 1, 2)], 0.125), [2.0, 4.0])
+
+    def test_unpadded_csc_for_nonsymmetric_operator_and_empty_dimension(self):
+        from verify_diffusion import DOUBLE, INTEGER, load_kernel
+        kernel = load_kernel()
+        kernel(0, 0.125, None, None, None, None, None)
+        for base in (0, 1):
+            with self.subTest(base=base):
+                ptr = (INTEGER * 4)(*(v + base for v in (0, 2, 3, 5)))
+                rows = (INTEGER * 5)(*(v + base for v in (0, 2, 2, 0, 1)))
+                weights = (DOUBLE * 5)(2, 5, 2, 3, -1)
+                source = (DOUBLE * 3)(1, 3, -2)
+                output = (DOUBLE * 3)()
+                kernel(3, 0.125, ptr, rows, weights, source, output)
+                self.assertEqual(list(output), [1.5, 2.75, -3.375])
+                self.assertEqual(list(source), [1, 3, -2])
+
+
 if __name__ == "__main__":
     unittest.main()
