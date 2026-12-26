@@ -35,7 +35,7 @@ Numerically stable computation of log(sum(exp(v_i))).
 function log_sum_exp(v::AbstractVector{T}) where {T<:Real}
     isempty(v) && return T(-Inf)
     m = maximum(v)
-    m == -Inf && return T(-Inf)
+    isinf(m) && return m # avoid Inf - Inf in the shifted sum
     s = zero(T)
     for x in v
         s += exp(x - m)
