@@ -24,3 +24,4 @@ jobs:
         run: |
           julia --version
           julia --startup-file=no --project=. test/test_native_utils.jl
+          julia --startup-file=no --project=. test/test_exact_projection_study.jl
