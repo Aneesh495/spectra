@@ -28,3 +28,10 @@ jobs:
           julia --startup-file=no --project=. test/test_exact_projection_diagnostics.jl
           julia --startup-file=no --project=. test/test_exact_projection_verify.jl
           julia --startup-file=no --project=. test/test_exact_projection_codec.jl
+      - name: Verify isolated reproducible exact projection study package
+        run: bash tools/verify_exact_projection.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spectra-exact-projection-study-source
+          path: dist/exact-projection-study
+          if-no-files-found: error
