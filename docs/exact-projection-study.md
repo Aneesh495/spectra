@@ -39,3 +39,14 @@ julia --startup-file=no tools/exact_projection_study.jl verify < proof.txt
 The verifier reports `verified rank=2 sse=1/6`. The hard independent test
 uses 32 orthogonal signed label patterns, 16 features of rank 8 and a known
 orthogonal residual with exact squared error 416. No real dataset is used.
+
+## Reproducible Linux source package
+
+`bash tools/package_exact_projection.sh projection-study.tar` creates a
+source-only archive with the exact finite mathematics, CLI, native tests,
+and SHA-256 manifest. It contains no trained model, real dataset or physical
+simulation. Extract into an empty directory and use Julia 1.10 or later;
+no external Julia packages are required. The pinned native workflow runs
+all four suites from the relocated archive, checks a real CLI round trip,
+and reproduces the archive byte-for-byte. Invoke
+`bash tools/verify_exact_projection.sh` to execute the same source gate.
