@@ -23,6 +23,10 @@ function verify_exact_projection(a::AbstractMatrix,y::AbstractVector,proof::Exac
         length(proof.fitted)==m || return false
     issorted(b.pivots) && length(unique(b.pivots))==r &&
         all(i->1<=i<=n,b.pivots) || return false
+    # Each pivot contributes one inner update for every later input column.
+    # The detached work metadata must agree with that independent count.
+    expected_basis_work=n+sum((n-j for j in b.pivots);init=0)
+    b.work==expected_basis_work && proof.work==expected_basis_work+r || return false
     all(EPS.bounded,b.vectors) && all(EPS.bounded,b.combinations) &&
         all(EPS.bounded,proof.coefficients) && all(EPS.bounded,proof.fitted) &&
         all(EPS.bounded,proof.residual) && EPS.bounded(proof.squared_error) || return false
