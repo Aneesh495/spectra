@@ -32,3 +32,17 @@ end
     end
     @test projection_gap(A,y,r,r.coefficients).gap==0
 end
+
+@testset "detached projection work counters match independent pivot accounting" begin
+    for A in ([1 0 1;0 0 1], [0 1 1;0 2 2], zeros(Int,2,3), zeros(Int,2,0))
+        y=[1,2]
+        p=exact_projection(A,y)
+        b=p.basis
+        expected=sum([1+count(i->i<j,b.pivots) for j in 1:size(A,2)])
+        @test b.work==expected && p.work==expected+length(b.pivots)
+        @test verify_exact_projection(A,y,p)
+        modified=EPS.OrthogonalStudyBasis(b.vectors,b.combinations,b.pivots,b.work+1)
+        @test !verify_exact_projection(A,y,ExactProjection(modified,p.coefficients,p.fitted,p.residual,p.squared_error,p.work+1))
+        @test !verify_exact_projection(A,y,ExactProjection(b,p.coefficients,p.fitted,p.residual,p.squared_error,p.work+1))
+    end
+end
