@@ -20,3 +20,48 @@ end
     @test horner([1, 2, 3], 4) == 57
     @test horner(Int[], 4) == 0
 end
+
+# Standalone topology implementation is tested through the existing exact
+# native utility workflow entrypoint, independent of optional ML dependencies.
+include(joinpath(@__DIR__, "..", "src", "sheaves", "persistent_homology.jl"))
+
+function literal_rips(points, radius)
+    n = size(points, 1)
+    d = [norm(points[i, :] - points[j, :]) for i in 1:n, j in 1:n]
+    parts = [(0, [i], 0.0) for i in 1:n]
+    for i in 1:n, j in (i+1):n
+        if d[i, j] <= radius
+            push!(parts, (1, [i, j], d[i, j]))
+        end
+    end
+    for i in 1:n, j in (i+1):n, k in (j+1):n
+        birth = max(d[i, j], d[j, k], d[i, k])
+        if birth <= radius
+            push!(parts, (2, [i, j, k], birth))
+        end
+    end
+    sort!(parts, by=s -> (s[3], s[1]))
+end
+
+@testset "native sparse Rips triangle enumeration" begin
+    for n in 0:14, phase in 0:3, radius in (-1.0, 0.0, 1.0, 2.0, Inf)
+        points = [Float64(mod(i * (axis + phase + 1) + phase, 7)) for i in 1:n, axis in 1:2]
+        actual = [(s.dim, s.vertices, s.birth) for s in vietoris_rips_filtration(points; max_radius=radius)]
+        @test actual == literal_rips(points, radius)
+    end
+    n = 512
+    points = hcat(Float64.(0:n-1), zeros(n))
+    forward = [collect((i+1):min(i+2, n)) for i in 1:n]
+    d = [Float64(abs(i-j)) for i in 1:n, j in 1:n]
+    triangles = FilteredSimplex[]
+    @test _append_rips_triangles!(triangles, forward, d, 2.0) == 510
+    @test [(s.vertices, s.birth) for s in triangles] == [([i, i+1, i+2], 2.0) for i in 1:n-2]
+    @test count(s -> s.dim == 2, vietoris_rips_filtration(points; max_radius=2.0)) == 510
+    @info "native Rips structural triangle candidates" literal=binomial(n, 3) sparse=510
+
+    square = [0.0 0.0; 1.0 0.0; 1.0 1.0; 0.0 1.0]
+    open_diagram = compute_persistence_diagram(square; max_radius=1.0)
+    @test any(p -> p.dim == 1 && p.birth == 1.0 && p.death == Inf, open_diagram)
+    full_diagram = compute_persistence_diagram(square; max_radius=2.0)
+    @test any(p -> p.dim == 1 && p.birth == 1.0 && p.death ≈ sqrt(2.0), full_diagram)
+end
