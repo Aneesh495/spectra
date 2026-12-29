@@ -34,8 +34,9 @@ function vietoris_rips_filtration(points::Matrix{Float64}; max_radius::Float64=I
         push!(simplices, FilteredSimplex(0, [i], 0.0))
     end
 
-    # Pairwise distance matrix
+    # Pairwise distances and lexicographically ordered forward neighbors.
     dist_mat = zeros(Float64, N, N)
+    forward = [Int[] for _ in 1:N]
     for i in 1:N
         for j in (i + 1):N
             d = norm(points[i, :] - points[j, :])
@@ -43,28 +44,40 @@ function vietoris_rips_filtration(points::Matrix{Float64}; max_radius::Float64=I
             dist_mat[j, i] = d
             if d <= max_radius
                 push!(simplices, FilteredSimplex(1, [i, j], d))
+                push!(forward[i], j)
             end
         end
     end
 
-    # 2-simplices (triangles)
-    for i in 1:N
-        for j in (i + 1):N
-            for k in (j + 1):N
-                d_ij = dist_mat[i, j]
+    # Every triangle contains two admitted forward edges from its smallest
+    # vertex. Enumerate only their pairs; dense graphs retain the same order.
+    _append_rips_triangles!(simplices, forward, dist_mat, max_radius)
+
+    # Sort simplices: primary by birth scale, secondary by dimension
+    sort!(simplices, by=s -> (s.birth, s.dim))
+    return simplices
+end
+
+# Return the actual number of examined two-edge candidates for native
+# complexity controls. Output order is identical to literal i < j < k.
+function _append_rips_triangles!(simplices, forward, dist_mat, max_radius)
+    examined = 0
+    for i in eachindex(forward)
+        neighbors = forward[i]
+        for a in eachindex(neighbors)
+            j = neighbors[a]
+            for b in (a + 1):length(neighbors)
+                k = neighbors[b]
+                examined += 1
                 d_jk = dist_mat[j, k]
-                d_ik = dist_mat[i, k]
-                birth = max(d_ij, d_jk, d_ik)
-                if birth <= max_radius
+                if d_jk <= max_radius
+                    birth = max(dist_mat[i, j], d_jk, dist_mat[i, k])
                     push!(simplices, FilteredSimplex(2, [i, j, k], birth))
                 end
             end
         end
     end
-
-    # Sort simplices: primary by birth scale, secondary by dimension
-    sort!(simplices, by=s -> (s.birth, s.dim))
-    return simplices
+    return examined
 end
 
 """
