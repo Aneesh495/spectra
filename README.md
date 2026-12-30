@@ -102,6 +102,7 @@ Spectra models topological spaces via regular cell complexes $X = (V, E, F)$, as
 - **Global Sections**: $H^0(X; \mathcal{F}) = \ker(L_\mathcal{F})$.
 - **Harmonic Extension**: Solves Dirichlet boundary value problems on complex graphs to exact harmonic equilibrium.
 - **Neural Sheaf Diffusion**: Propagates features along learned stalks, mitigating over-smoothing in graph neural architectures.
+- **Persistent Topology**: Native Vietoris-Rips H0/H1 intervals and multiscale Betti curves, with an independent binary-rank oracle and a [standalone CSV utility](docs/persistence-curve.md).
 
 ### 2. Symplectic Integrators and Energy Conservation
 Preserves the canonical symplectic 2-form $\omega = dq \wedge dp$ and quadratic Hamiltonian invariants:

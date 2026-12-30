@@ -40,3 +40,7 @@ a partial CSV. The native Julia API is not limited to these CLI limits.
 
 The native utility suite includes independent exact binary-boundary rank
 checks and actual separate-process CLI tests.
+
+## Standalone source capsule
+
+On GNU/Linux, run `bash tools/verify_persistence_curve.sh`. The verifier builds two identical archives, checks the source manifest, executes the native topology and separate-process CLI tests from a relocated extraction, checks an exact CSV receipt and independently repacks the archive. The resulting tar and SHA256 file are in `dist/persistence-curve/`. Julia 1.10+ and standard GNU archive/hash utilities are required; no network or model is used by the capsule.
