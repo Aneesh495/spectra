@@ -79,31 +79,31 @@ function householder_qr(A::AbstractMatrix{Float64})::QRDecomposition
 
     for k in 1:k_max
         x = view(R, k:m, k)
-        norm_x = norm(x)
-        if norm_x > 1e-15
-            # Choose sign to avoid cancellation
-            alpha = -sign(x[1]) * norm_x
-            if alpha == 0.0
-                alpha = -norm_x
-            end
-
-            # Construct reflector v
-            v = copy(x)
+        scale_x = maximum(abs, x)
+        if scale_x > 0.0
+            # Reflector direction is homogeneous: scale before forming the
+            # norm and adding its signed magnitude, not after.
+            v = collect(x ./ scale_x)
+            norm_x = norm(v)
+            alpha = v[1] >= 0.0 ? -norm_x : norm_x
             v[1] -= alpha
-            norm_v = norm(v)
-            if norm_v > 1e-15
-                v ./= norm_v
+            v ./= norm(v)
 
-                # Apply reflector to R: R[k:m, k:n] -= 2 v (v^T R[k:m, k:n])
-                sub_R = view(R, k:m, k:n)
-                v_dot_R = v' * sub_R
-                sub_R .-= 2.0 .* (v * v_dot_R)
-
-                # Accumulate Q: Q[:, k:m] -= 2 (Q[:, k:m] v) v^T
-                sub_Q = view(Q, :, k:m)
-                Q_dot_v = sub_Q * v
-                sub_Q .-= 2.0 .* (Q_dot_v * v')
+            # Each column is independently scaled while applying the same
+            # reflector; this avoids an overflowing factor of two even
+            # when the final finite column is representable.
+            for j in k:n
+                column = view(R, k:m, j)
+                column_scale = maximum(abs, column)
+                if column_scale > 0.0
+                    work = collect(column ./ column_scale)
+                    work .-= (2.0 * dot(v, work)) .* v
+                    column .= work .* column_scale
+                end
             end
+            sub_Q = view(Q, :, k:m)
+            Q_dot_v = sub_Q * v
+            sub_Q .-= 2.0 .* (Q_dot_v * v')
         end
     end
 
