@@ -87,3 +87,76 @@ end
     @test duplicates[1].dim == 0 && duplicates[1].birth == 0.0 && duplicates[1].death == Inf
     @test isempty(compute_persistence_diagram(zeros(0, 2)))
 end
+
+# Independent per-radius dense binary row elimination, with no barcode
+# pairing, persistence intervals, or reuse of the production filtration.
+function literal_rank_f2(input)
+    a = copy(input)
+    rows, cols = size(a)
+    pivot = 1
+    for col in 1:cols
+        found = 0
+        for row in pivot:rows
+            if a[row, col]
+                found = row
+                break
+            end
+        end
+        found == 0 && continue
+        for j in 1:cols
+            a[pivot, j], a[found, j] = a[found, j], a[pivot, j]
+        end
+        for row in (pivot+1):rows
+            if a[row, col]
+                for j in col:cols
+                    a[row, j] = xor(a[row, j], a[pivot, j])
+                end
+            end
+        end
+        pivot += 1
+        pivot > rows && break
+    end
+    return pivot - 1
+end
+
+function literal_betti_at(points, radius)
+    n = size(points, 1)
+    d = [norm(points[i, :] - points[j, :]) for i in 1:n, j in 1:n]
+    edges = [(i, j) for i in 1:n for j in i+1:n if d[i, j] <= radius]
+    triangles = [(i, j, k) for i in 1:n for j in i+1:n for k in j+1:n
+                 if max(d[i, j], d[i, k], d[j, k]) <= radius]
+    d1 = falses(n, length(edges))
+    edge_index = Dict(edge => index for (index, edge) in enumerate(edges))
+    for (col, (u, v)) in enumerate(edges)
+        d1[u, col] = true
+        d1[v, col] = true
+    end
+    d2 = falses(length(edges), length(triangles))
+    for (col, (u, v, w)) in enumerate(triangles)
+        for edge in ((u, v), (u, w), (v, w))
+            d2[edge_index[edge], col] = true
+        end
+    end
+    r1, r2 = literal_rank_f2(d1), literal_rank_f2(d2)
+    return (n - r1, length(edges) - r1 - r2)
+end
+
+@testset "native Betti curve matches independent boundary ranks" begin
+    # Query order is deliberately unsorted with duplicates and exact births.
+    for n in 0:9, phase in 0:5, exponent in (-40, 0, 20)
+        unit = 2.0^exponent
+        points = [unit * Float64(mod(i*i + axis*i*(phase+1) + phase, 7))
+                  for i in 1:n, axis in 1:2]
+        radii = unit .* [2.0, 0.0, 1.0, sqrt(2.0), 9.0, 1.0, 0.5]
+        @test persistence_betti_curve(points, radii) == [literal_betti_at(points, r) for r in radii]
+    end
+    square = [0.0 0.0; 1.0 0.0; 1.0 1.0; 0.0 1.0]
+    @test persistence_betti_curve(square, [sqrt(2.0), 1.0, 0.0, 1.0, prevfloat(1.0)]) ==
+        [(1, 0), (1, 1), (4, 0), (1, 1), (4, 0)]
+    @test persistence_betti_curve(zeros(0, 2), [0.0, 1.0]) == [(0, 0), (0, 0)]
+    @test persistence_betti_curve(square, Float64[]) == NTuple{2,Int}[]
+    @test_throws ArgumentError persistence_betti_curve(square, [-1.0])
+    @test_throws ArgumentError persistence_betti_curve(square, [Inf])
+    @test_throws ArgumentError persistence_betti_curve(square, [NaN])
+    @test_throws ArgumentError persistence_betti_curve(reshape([NaN, 0.0], 1, 2), [0.0])
+end
