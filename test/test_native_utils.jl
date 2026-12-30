@@ -23,3 +23,15 @@ end
 
 include("test_persistence_topology.jl")
 include("test_persistence_curve_cli.jl")
+
+
+include(joinpath(@__DIR__, "..", "src", "math", "linalg.jl"))
+@testset "native scale invariant Householder QR" begin
+    matrices = ([3.0 1.0; 4.0 2.0], [0.0 1.0; 2.0 3.0; 1.0 -1.0], [1.0 2.0; 2.0 4.0])
+    for A in matrices, scale in (1e-250, 1e-150, 1.0, 1e150, 1e250)
+        qr = householder_qr(A .* scale)
+        @test norm(qr.Q * (qr.R ./ scale) - A) <= 1e-12 * norm(A)
+        @test qr.Q' * qr.Q ≈ Matrix{Float64}(I, size(A,1), size(A,1))
+        @test istriu(qr.R)
+    end
+end
