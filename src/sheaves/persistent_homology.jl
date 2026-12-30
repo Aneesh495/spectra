@@ -161,3 +161,49 @@ function compute_persistence_diagram(points::Matrix{Float64}; max_radius::Float6
 
     return intervals
 end
+
+"""
+    persistence_betti_curve(points, radii) -> Vector{NTuple{2,Int}}
+
+Return (beta_0, beta_1) at each finite nonnegative query radius, in caller
+order, including duplicates. Construct one Rips filtration through the
+largest radius, then sweep its half-open intervals [birth, death). A class
+unpaired at the largest radius is only asserted to survive that radius.
+"""
+function persistence_betti_curve(points::Matrix{Float64}, radii::AbstractVector{<:Real})::Vector{NTuple{2,Int}}
+    all(isfinite, points) || throw(ArgumentError("points must be finite"))
+    all(r -> isfinite(r) && r >= 0, radii) ||
+        throw(ArgumentError("radii must be finite and nonnegative"))
+    scales = Float64[r for r in radii]
+    all(isfinite, scales) || throw(ArgumentError("radii must be representable in Float64"))
+    isempty(scales) && return NTuple{2,Int}[]
+
+    intervals = compute_persistence_diagram(points; max_radius=maximum(scales))
+    births = [Float64[], Float64[]]
+    deaths = [Float64[], Float64[]]
+    for bar in intervals
+        index = bar.dim + 1
+        push!(births[index], bar.birth)
+        push!(deaths[index], bar.death)
+    end
+    foreach(sort!, births)
+    foreach(sort!, deaths)
+    next_birth = [1, 1]
+    next_death = [1, 1]
+    result = Vector{NTuple{2,Int}}(undef, length(scales))
+    for i in sortperm(scales)
+        radius = scales[i]
+        for dimension in 1:2
+            while next_birth[dimension] <= length(births[dimension]) &&
+                    births[dimension][next_birth[dimension]] <= radius
+                next_birth[dimension] += 1
+            end
+            while next_death[dimension] <= length(deaths[dimension]) &&
+                    deaths[dimension][next_death[dimension]] <= radius
+                next_death[dimension] += 1
+            end
+        end
+        result[i] = (next_birth[1] - next_death[1], next_birth[2] - next_death[2])
+    end
+    return result
+end

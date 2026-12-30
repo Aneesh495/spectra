@@ -158,7 +158,7 @@ export SheafLaplacian, sheaf_coboundary, sheaf_laplacian, dirichlet_energy
 export global_sections, sheaf_cohomology_dim, sheaf_spectrum
 export sheaf_diffusion_step, sheaf_diffusion_solve, solve_sheaf_dirichlet
 export NeuralSheafLayer, build_learned_sheaf, forward_sheaf_layer
-export PersistenceInterval, FilteredSimplex, vietoris_rips_filtration, compute_persistence_diagram
+export PersistenceInterval, FilteredSimplex, vietoris_rips_filtration, compute_persistence_diagram, persistence_betti_curve
 
 # Exports from Dynamics
 export AbstractButcherTableau, DP54Tableau, TS54Tableau, ODESolution, integrate_ode
