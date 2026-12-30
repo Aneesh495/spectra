@@ -65,3 +65,25 @@ end
     full_diagram = compute_persistence_diagram(square; max_radius=2.0)
     @test any(p -> p.dim == 1 && p.birth == 1.0 && p.death ≈ sqrt(2.0), full_diagram)
 end
+
+@testset "native persistence retains every strictly positive interval across units" begin
+    square = [0.0 0.0; 1.0 0.0; 1.0 1.0; 0.0 1.0]
+    for exponent in (-60, -45, -41, -40, -20, 0, 20, 40)
+        scale = 2.0^exponent
+        closed = compute_persistence_diagram(square .* scale; max_radius=2.0 * scale)
+        h0 = filter(p -> p.dim == 0, closed)
+        h1 = filter(p -> p.dim == 1, closed)
+        @test length(h0) == 4
+        @test count(p -> p.birth == 0.0 && p.death == Inf, h0) == 1
+        @test count(p -> p.birth == 0.0 && p.death == scale, h0) == 3
+        @test length(h1) == 1
+        @test all(p -> p.birth == scale && isapprox(p.death / scale, sqrt(2.0); rtol=1e-14), h1)
+        open = compute_persistence_diagram(square .* scale; max_radius=scale)
+        @test count(p -> p.dim == 1 && p.birth == scale && p.death == Inf, open) == 1
+        @test all(p -> p.birth < p.death, closed)
+    end
+    duplicates = compute_persistence_diagram(zeros(4, 2); max_radius=0.0)
+    @test length(duplicates) == 1
+    @test duplicates[1].dim == 0 && duplicates[1].birth == 0.0 && duplicates[1].death == Inf
+    @test isempty(compute_persistence_diagram(zeros(0, 2)))
+end

@@ -84,6 +84,8 @@ end
     compute_persistence_diagram(points::Matrix{Float64}; max_radius::Float64=Inf) -> Vector{PersistenceInterval}
 
 Compute persistent homology intervals H_0 and H_1 using standard column reduction over Z_2.
+Finite bars are included whenever the computed death exceeds birth strictly;
+coincident (zero-persistence) pairs are omitted without a scale-dependent cutoff.
 """
 function compute_persistence_diagram(points::Matrix{Float64}; max_radius::Float64=Inf)::Vector{PersistenceInterval}
     simplices = vietoris_rips_filtration(points; max_radius=max_radius)
@@ -142,7 +144,7 @@ function compute_persistence_diagram(points::Matrix{Float64}; max_radius::Float6
             push!(paired_rows, i)
             birth = simplices[i].birth
             death = simplices[j].birth
-            if death > birth + 1e-12
+            if death > birth
                 push!(intervals, PersistenceInterval(simplices[i].dim, birth, death))
             end
         end
