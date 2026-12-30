@@ -160,3 +160,5 @@ end
     @test_throws ArgumentError persistence_betti_curve(square, [NaN])
     @test_throws ArgumentError persistence_betti_curve(reshape([NaN, 0.0], 1, 2), [0.0])
 end
+
+include("test_persistence_curve_cli.jl")
